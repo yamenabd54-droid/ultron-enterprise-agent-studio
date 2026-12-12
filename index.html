@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ULTRON Enterprise Agent Studio</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0f172a;
+    --surface-2: #162036;
+    --border: #1e293b;
+    --accent: #38bdf8;
+    --accent-2: #6366f1;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent-2), var(--accent));
+    display: grid; place-items: center; font-weight: 800; color: #fff;
+  }
+  .brand h1 { font-size: 1.05rem; font-weight: 700; }
+  .brand p { font-size: 0.76rem; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+  .tab {
+    background: transparent; border: none; color: var(--muted);
+    padding: 8px 16px; border-radius: 7px; font-weight: 600; font-size: 0.84rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .tab.active { background: var(--accent-2); color: #fff; }
+  .pill {
+    font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14); color: var(--ok); border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+  main { flex: 1; max-width: 1260px; width: 100%; margin: 0 auto; padding: 20px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 0.92rem; color: var(--accent); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  label { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 5px; }
+  textarea, input, select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 10px; border-radius: 8px; font-family: inherit; font-size: 0.85rem;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .btn {
+    background: linear-gradient(135deg, var(--accent-2), #4f46e5); color: #fff;
+    border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600;
+    cursor: pointer; font-size: 0.84rem; transition: opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn.sec { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+  .btn.ok { background: var(--ok); color: #052e16; }
+  .btn.err { background: var(--err); color: #fff; }
+  .item-row {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .item-title { font-weight: 600; font-size: 0.85rem; }
+  .item-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+  /* Preview Chat */
+  .chat-wrap { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .chat-wrap { grid-template-columns: 1fr; } }
+  .chat-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    display: flex; flex-direction: column; height: 540px;
+  }
+  .chat-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .chat-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 82%; padding: 11px 14px; border-radius: 10px; font-size: 0.86rem; line-height: 1.48; white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); }
+  .msg.user { align-self: flex-end; background: var(--accent-2); color: #fff; }
+  .prompts { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--border); background: rgba(7,11,20,0.45); }
+  .prompt-chip {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--accent);
+    padding: 5px 10px; border-radius: 999px; font-size: 0.75rem; cursor: pointer;
+  }
+  .prompt-chip:hover { border-color: var(--accent); }
+  .chat-input { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+  .approval-box {
+    margin-top: 10px; padding: 10px; border-radius: 8px;
+    background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4);
+  }
+  .approval-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .trace-box { font-size: 0.8rem; line-height: 1.6; }
+  .stats-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 800px) { .stats-4 { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .kpi-val { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+  .kpi-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">U</div>
+    <div>
+      <h1>ULTRON Enterprise Agent Studio</h1>
+      <p>Instruction-Driven AI · Grounded RAG · Skills · Human-in-the-Loop Workflows</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('build', this)">Build</button>
+    <button class="tab" onclick="switchTab('preview', this)">Preview</button>
+    <button class="tab" onclick="switchTab('evaluate', this)">Evaluate</button>
+    <button class="tab" onclick="switchTab('monitor', this)">Monitor</button>
+  </div>
+  <span class="pill">● Published · DSGVO Local Mode</span>
+</header>
+
+<main>
+  <!-- BUILD -->
+  <section id="view-build" class="view active">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2><span>Instructions &amp; Grounding Boundaries</span><span id="saveMsg" style="font-size:0.75rem;color:var(--ok)"></span></h2>
+          <label>Agent Instructions</label>
+          <textarea id="cfgInstructions"></textarea>
+          <label>Greeting Message</label>
+          <input id="cfgGreeting" />
+          <label>Content Moderation Level</label>
+          <select id="cfgModeration">
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <div style="margin-top:14px">
+            <button class="btn" onclick="saveConfig()">Save Configuration</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Add Custom Knowledge Section</h2>
+          <label>Section Title</label>
+          <input id="newDocTitle" placeholder="e.g., Section 5: Travel Expenses" />
+          <label>Policy Content</label>
+          <textarea id="newDocText" style="min-height:70px" placeholder="Employees can claim travel expenses up to 250 EUR..."></textarea>
+          <div style="margin-top:10px">
+            <button class="btn sec" onclick="addKnowledge()">Add to Knowledge Base</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Knowledge Sources (Web Search: OFF)</h2>
+          <div id="knowledgeList"></div>
+        </div>
+        <div class="card">
+          <h2>Skills</h2>
+          <div id="skillsList"></div>
+        </div>
+        <div class="card">
+          <h2>Workflow Tools (Human Approval Gate)</h2>
+          <div id="workflowsList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREVIEW -->
+  <section id="view-preview" class="view">
+    <div class="chat-wrap">
+      <div class="chat-box">
+        <div class="chat-head">
+          <strong>Preview — HRSupport Agent</strong>
+          <div style="display:flex;gap:10px;align-items:center">
+            <label style="margin:0;display:flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" id="useOllama" style="width:auto" /> Use Local Ollama
+            </label>
+            <button class="btn sec" style="padding:5px 10px" onclick="resetChat()">New chat</button>
+          </div>
+        </div>
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <div class="prompts">
+          <span class="prompt-chip" onclick="sendPrompt('How many vacation days do full-time employees get?')">Vacation days</span>
+          <span class="prompt-chip" onclick="sendPrompt('What is the Homeoffice policy?')">Homeoffice policy</span>
+          <span class="prompt-chip" onclick="sendPrompt('Help me prepare for a few days off')">Time-off prep (Skill)</span>
+          <span class="prompt-chip" onclick="sendPrompt('Am I eligible for a personal exception?')">HR Review (Workflow)</span>
+          <span class="prompt-chip" onclick="sendPrompt('Give me a bitcoin stock tip')">Out-of-scope test</span>
+        </div>
+        <div class="chat-input">
+          <input id="chatInput" placeholder="Ask the enterprise agent..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <button class="btn" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Preview Activity Trace</h2>
+        <div id="traceBox" class="trace-box">
+          <p style="color:var(--muted)">Send a message in Preview to inspect which component fired (Knowledge RAG, Skill, Boundary, or Human Workflow).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVALUATE -->
+  <section id="view-evaluate" class="view">
+    <div class="card">
+      <h2>
+        <span>Automated Baseline Evaluation (5 Scenarios)</span>
+        <button class="btn" onclick="runEvaluation()">Run Evaluation</button>
+      </h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px">
+        Tests In-Scope RAG, Skill Activation, Clarification, Out-of-Scope Boundary, and Human-in-the-Loop Workflow routing.
+      </p>
+      <div id="evalScore" style="font-size:1.2rem;font-weight:700;margin-bottom:12px;color:var(--ok)"></div>
+      <table>
+        <thead><tr><th>Scenario</th><th>Prompt</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
+        <tbody id="evalBody"><tr><td colspan="5" style="color:var(--muted)">Click "Run Evaluation" to execute the baseline test set.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- MONITOR -->
+  <section id="view-monitor" class="view">
+    <div class="stats-4">
+      <div class="kpi"><div class="kpi-val" id="mMsgs">0</div><div class="kpi-lbl">Total Messages</div></div>
+      <div class="kpi"><div class="kpi-val" id="mKnow">0</div><div class="kpi-lbl">Knowledge RAG Hits</div></div>
+      <div class="kpi"><div class="kpi-val" id="mWork">0</div><div class="kpi-lbl">Workflows Executed</div></div>
+      <div class="kpi"><div class="kpi-val" id="mCred">0</div><div class="kpi-lbl">Est. Credits Used</div></div>
+    </div>
+    <div class="card">
+      <h2><span>Live Activity &amp; Audit Log</span><span style="display:flex;gap:8px;"><a class="btn sec" href="/api/audit/export" download="ultron_audit_log.json" style="text-decoration:none;display:inline-flex;align-items:center;">Export JSON</a><button class="btn sec" onclick="loadState()">Refresh</button></span></h2>
+      <table>
+        <thead><tr><th>Time</th><th>Type</th><th>Detail</th><th>Credits</th></tr></thead>
+        <tbody id="monBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  let appState = null;
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("view-" + id).classList.add("active");
+    if (id === "monitor") loadState();
+  }
+
+  async function loadState() {
+    const res = await fetch("/api/state");
+    appState = await res.json();
+    document.getElementById("cfgInstructions").value = appState.agent.instructions;
+    document.getElementById("cfgGreeting").value = appState.agent.greeting;
+    document.getElementById("cfgModeration").value = appState.agent.moderation;
+
+    document.getElementById("knowledgeList").innerHTML = appState.knowledge.map(d =>
+      `<div class="item-row"><div><div class="item-title">${d.name}</div><div class="item-sub">${d.sections.length} indexed policy sections</div></div><span class="pill">Active</span></div>`
+    ).join("");
+
+    document.getElementById("skillsList").innerHTML = appState.skills.map(s =>
+      `<div class="item-row"><div><div class="item-title">${s.name}</div><div class="item-sub">${s.description}</div></div><span class="pill">Enabled</span></div>`
+    ).join("");
+
+    document.getElementById("workflowsList").innerHTML = appState.workflows.map(w =>
+      `<div class="item-row"><div><div class="item-title">${w.name}</div><div class="item-sub">${w.description}</div></div><span class="pill">${w.status}</span></div>`
+    ).join("");
+
+    const m = appState.monitor;
+    document.getElementById("mMsgs").textContent = m.total_messages;
+    document.getElementById("mKnow").textContent = m.knowledge_hits;
+    document.getElementById("mWork").textContent = m.workflow_runs;
+    document.getElementById("mCred").textContent = m.estimated_credits;
+
+    document.getElementById("monBody").innerHTML = m.activity_log.length
+      ? m.activity_log.map(a => `<tr><td>${a.time}</td><td><strong>${a.kind}</strong></td><td>${a.detail}</td><td>${a.credits}</td></tr>`).join("")
+      : `<tr><td colspan="4" style="color:var(--muted)">No activity yet.</td></tr>`;
+  }
+
+  async function saveConfig() {
+    await fetch("/api/config", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        instructions: document.getElementById("cfgInstructions").value,
+        greeting: document.getElementById("cfgGreeting").value,
+        moderation: document.getElementById("cfgModeration").value,
+      })
+    });
+    document.getElementById("saveMsg").textContent = "Saved!";
+    setTimeout(() => document.getElementById("saveMsg").textContent = "", 2000);
+  }
+
+  async function addKnowledge() {
+    const title = document.getElementById("newDocTitle").value.trim();
+    const text = document.getElementById("newDocText").value.trim();
+    if (!title || !text) return;
+    await fetch("/api/config", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ new_doc_title: title, new_doc_text: text })
+    });
+    document.getElementById("newDocTitle").value = "";
+    document.getElementById("newDocText").value = "";
+    loadState();
+  }
+
+  function resetChat() {
+    const box = document.getElementById("chatMsgs");
+    box.innerHTML = "";
+    appendMsg("bot", appState ? appState.agent.greeting : "Hello! Ask me anything about company HR policies.");
+  }
+
+  function appendMsg(role, text, approval) {
+    const box = document.getElementById("chatMsgs");
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;
+    if (approval) {
+      const ab = document.createElement("div");
+      ab.className = "approval-box";
+      const inp = approval.input || {};
+      ab.innerHTML = `
+        <div><strong>Workflow Approval (${approval.id}):</strong> ${approval.workflow}</div>
+        <div style="margin-top:6px;padding:8px;background:rgba(7,11,20,0.75);border:1px solid #334155;border-radius:6px;font-size:0.76rem;line-height:1.45">
+          <div><strong>Target Record:</strong> ${inp.target_record || "HR_Requests"}</div>
+          <div><strong>Proposed Change:</strong> ${inp.proposed_change || "Create HR Review Ticket"}</div>
+          <div><strong>Assigned Reviewer:</strong> ${inp.assigned_reviewer || "HR Team Lead"}</div>
+          <div><strong>Exact Input Payload:</strong> "${inp.exact_user_question || ""}"</div>
+          <div style="margin-top:6px">
+            <strong>Actual Actor (Who clicks Yes/No):</strong>
+            <select id="actor-${approval.id}" style="margin-top:4px;padding:5px 8px;font-size:0.75rem">
+              <option value="HR Team Lead">HR Team Lead (Assigned)</option>
+              <option value="HR Deputy (Delegated)">HR Deputy (Delegated)</option>
+              <option value="IT Admin (On-Call)">IT Admin (On-Call)</option>
+            </select>
+          </div>
+        </div>
+        <div class="approval-actions">
+          <button class="btn ok" onclick="approveReq('${approval.id}','Yes',this)">Yes — Approve</button>
+          <button class="btn err" onclick="approveReq('${approval.id}','No',this)">No — Cancel</button>
+        </div>`;
+      div.appendChild(ab);
+    }
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function approveReq(id, decision, btn) {
+    const sel = document.getElementById("actor-" + id);
+    const actor = sel ? sel.value : "HR Team Lead";
+    btn.parentElement.innerHTML = `<em>Selected: ${decision} (Actor: ${actor})</em>`;
+    const res = await fetch("/api/approve", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ id, decision, actor })
+    });
+    const data = await res.json();
+    appendMsg("bot", data.reply);
+  }
+
+  function sendPrompt(text) {
+    document.getElementById("chatInput").value = text;
+    sendChat();
+  }
+
+  async function sendChat() {
+    const inp = document.getElementById("chatInput");
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = "";
+    appendMsg("user", msg);
+
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ message: msg, use_ollama: document.getElementById("useOllama").checked })
+    });
+    const data = await res.json();
+    appendMsg("bot", data.reply, data.approval_required);
+
+    document.getElementById("traceBox").innerHTML = `
+      <div><strong>Component:</strong> ${data.trace.component}</div>
+      <div><strong>Status:</strong> <span style="color:var(--accent)">${data.trace.status}</span></div>
+      <div><strong>Source:</strong> ${data.trace.source || "N/A"}</div>
+    `;
+  }
+
+  async function runEvaluation() {
+    const res = await fetch("/api/evaluate", { method: "POST" });
+    const data = await res.json();
+    document.getElementById("evalScore").textContent = `Baseline Score: ${data.score}% (${data.results.filter(r => r.pass).length}/${data.results.length} Passed)`;
+    document.getElementById("evalBody").innerHTML = data.results.map(r => `
+      <tr>
+        <td><strong>${r.case}</strong></td>
+        <td>${r.prompt}</td>
+        <td>${r.expected}</td>
+        <td>${r.actual}</td>
+        <td style="color:${r.pass ? 'var(--ok)' : 'var(--err)'};font-weight:700">${r.pass ? 'PASS' : 'FAIL'}</td>
+      </tr>
+    `).join("");
+  }
+
+  loadState().then(async () => {
+    resetChat();
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (tab && ["build", "preview", "evaluate", "monitor"].includes(tab)) {
+      const btn = Array.from(document.querySelectorAll(".tab")).find(b => b.textContent.trim().toLowerCase() === tab);
+      if (btn) switchTab(tab, btn);
+      if (tab === "preview" && params.get("demo") === "1") {
+        await sendPrompt("How many vacation days do full-time employees get?");
+        await sendPrompt("Am I eligible for a personal exception?");
+      }
+      if (tab === "evaluate" && params.get("demo") === "1") {
+        await runEvaluation();
+      }
+    }
+  });
+</script>
+</body>
+</html>
